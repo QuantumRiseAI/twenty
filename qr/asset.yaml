@@ -1,0 +1,77 @@
+kind: Asset
+
+name: Twenty
+type: Accelerator
+
+description: >-
+  Twenty is Quantum Rise's CRM: the record of truth for companies, people and
+  opportunities, readable and writable by agents through its MCP server. QR
+  runs a fork of the open-source project that tracks upstream releases and
+  carries a few patches for Azure Postgres, single-tenant Entra sign-in and
+  queue retention.
+
+card_short_description: >-
+  QR's CRM and the record of truth for companies, people and opportunities,
+  open to agents.
+
+boxes:
+  - code: T5 # CRM & Revenue Systems
+  - code: T4 # API, Integration & Agentic Action Fabric
+  - code: G4 # Data & Knowledge Governance
+
+accelerator:
+  mandatory:
+    addresses:
+      - Pipeline, client and engagement data were split across Salesforce and other tools, with no single record of truth.
+      - Other QR/OS tools kept their own copies of client and deal data.
+      - Upstream Twenty could not run on Azure Postgres with password auth disabled or restrict sign-in to one Entra tenant.
+    delivers:
+      - Companies, people, opportunities and engagements in one CRM, with webhooks other QR/OS tools act on.
+      - An MCP server so Claude agents can read and update CRM records.
+      - Entra ID authentication to Azure Database for PostgreSQL, with tokens refreshed per connection.
+      - Sign-in restricted to QR's Entra tenant.
+      - Configurable job-queue retention, so a bulk import cannot fill Redis.
+      - A sync script and a patch-reach check for rebasing the fork onto each upstream release.
+    tech_stack:
+      - "Fork of twentyhq/twenty (TypeScript monorepo: NestJS server, React front end), tracking upstream releases"
+      - Azure Database for PostgreSQL with Entra ID authentication
+      - Redis with BullMQ job queues
+      - Microsoft Entra ID single-tenant sign-in
+      - Server image built by the QR / Publish image workflow and pushed to the production Azure Container Registry
+      - Hosted on Azure, declared with OpenTofu in the infra repo
+  optional:
+    setup_overview: >-
+      qr/sync-upstream.sh rebases the fork onto the newest upstream release;
+      qr/verify-patches.sh then checks every patch still reaches its call
+      sites. Deploy and upgrade steps live on the Twenty page of the infra
+      docs.
+    configuration:
+      - "PG_DATABASE_AUTH_MODE: Entra token authentication to Postgres."
+      - "AUTH_MICROSOFT_TENANT_ID: The Entra tenant allowed to sign in (default common)."
+      - "QUEUE_COMPLETED_MAX_* and QUEUE_FAILED_MAX_*: Job-queue retention."
+    limitations:
+      - The fork follows upstream releases, not upstream main.
+      - Upstream's CI stays disabled in the fork; the checks in qr/README.md are the only verification a sync gets.
+    qros_charter:
+      owner: Marcelo Prado
+      backup: Peter Selim
+      status: Live
+      impulsive_backlog: CRM
+      why_it_exists: >-
+        Twenty is QR's CRM: the record of truth for companies, people and
+        opportunities, readable and writable by agents. QR runs a fork of the
+        open-source project that tracks upstream releases and carries a few
+        patches for Azure Postgres, single-tenant Entra sign-in and queue
+        retention.
+      expected_outcome:
+        - Pipeline, clients and engagements live in one system.
+        - Other QR/OS tools read client and deal data from Twenty instead of keeping their own copies.
+        - The Salesforce licenses can be retired by the end of the contract in June 2027.
+      who_uses_it:
+        - "Partners and sales: Manage the pipeline and opportunities."
+        - "Delivery leads: Manage clients and engagements."
+        - "Claude agents: Read and update CRM records through Twenty's MCP server."
+      depends_on:
+        - "Entra: Provides sign-in."
+        - "Infra: Provides Azure Postgres, Redis, hosting and deployment."
+        - "Upstream Twenty: QR's fork follows its releases."
